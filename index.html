@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Șah</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Șah">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d1611">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe6d8,#1d1611);--panel:light-dark(#fffaf2,#2a2019);--ink:light-dark(#22180f,#f2e8da);--mut:light-dark(#6f5e4c,#b3a08a);--line:light-dark(#dccbb3,#3d3026);--lt:#ecd6b0;--dk:#a97c55;--acc:#1f6fe0;--sel:#f3c63f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+header{max-width:1240px;margin:0 auto;padding:20px 16px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--mut)}
+main{max-width:1240px;margin:0 auto;padding:12px 16px 32px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.wrap{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+#bar{position:relative;border-radius:6px;overflow:hidden;background:#2b2b2b;border:1px solid var(--line)}
+#barW{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f7f3ea;transition:height .4s}
+#barT{position:absolute;left:0;right:0;font-size:11px;font-weight:800;text-align:center;writing-mode:vertical-rl;transform:rotate(180deg);top:50%;translate:0 -50%;color:#888;mix-blend-mode:difference}
+#bw{position:relative;aspect-ratio:1;width:100%;border-radius:6px;overflow:hidden;box-shadow:0 10px 40px #0005;user-select:none;touch-action:none}
+[hidden]{display:none!important}
+.p.lift{opacity:.25}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px}
+.tabs button{flex:1;border:0;background:none}
+.tabs button.on{background:var(--panel);box-shadow:0 1px 3px #0003}
+body.pm .ana{display:none}
+body.pm #bar{visibility:hidden}
+.sq.hov{box-shadow:inset 0 0 0 4px #ffffffb0}
+.ghost{position:fixed;display:none;place-items:center;line-height:1;translate:-50% -50%;scale:1.12;pointer-events:none;z-index:50;cursor:grabbing}
+.sq:has(.pw),.sq:has(.pb){cursor:grab}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer;font-size:min(9.2vw,68px);line-height:1}
+.l{background:var(--lt)}.d{background:var(--dk)}
+.sq.last::after{content:"";position:absolute;inset:0;background:#f3d33f66}
+.sq.sel::after{content:"";position:absolute;inset:0;background:#f3c63fa8}
+.sq.chk{background:radial-gradient(circle,#ff3b3b 0,#e0202080 45%,transparent 72%),var(--c)}
+.sq.l.chk{--c:var(--lt)}.sq.d.chk{--c:var(--dk)}
+.dot::before{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#1c1c1c38;z-index:2}
+.cap::before{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid #1c1c1c38;z-index:2}
+.p{position:relative;z-index:1}
+.pw{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000,0 2px 3px #0006}
+.pb{color:#16110c;text-shadow:0 0 1px #fff6,0 2px 3px #0005}
+.co{position:absolute;font-size:11px;font-weight:600;z-index:2}
+.co.r{left:3px;top:2px}.co.f{right:4px;bottom:1px}
+.l .co{color:var(--dk)}.d .co{color:var(--lt)}
+#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,.sq:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#status{font-size:14px;color:var(--mut)}
+#best{font-size:clamp(26px,3.6vw,38px);font-weight:800;line-height:1.1}
+#best small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:4px}
+.lines{display:grid;gap:6px}
+.ln{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:15px;cursor:pointer;border:1px solid transparent}
+.ln:hover{border-color:var(--line)}
+.ln b{font-variant-numeric:tabular-nums;text-align:center;border-radius:5px;padding:1px 4px}
+.ln b.w{background:#f7f3ea;color:#111}.ln b.k{background:#2b2b2b;color:#fff}
+.ln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln:first-child span{font-weight:600}
+label{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+select,input[type=text]{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+input[type=text]{flex:1 1 220px;font-size:14px;font-family:ui-monospace,Consolas,monospace}
+#moves{display:flex;flex-wrap:wrap;gap:2px 4px;max-height:150px;overflow:auto;font-size:15px}
+#moves i{font-style:normal;color:var(--mut);padding:2px 0 2px 4px}
+#moves a{padding:2px 6px;border-radius:5px;cursor:pointer}
+#moves a.on{background:var(--acc);color:#fff}
+h2{font-size:15px;margin:0;color:var(--mut);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:0}
+#promo{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:#0007}
+#promo div{display:flex;gap:6px;background:var(--panel);padding:10px;border-radius:10px}
+#promo button{font-size:44px;width:68px;height:68px;padding:0;line-height:1}
+@media(prefers-reduced-motion:reduce){#barW{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Cea mai bună mutare, în timp real</h1><p>Mută piesele, iar Stockfish îți arată imediat ce ar juca.</p></header>
+<main>
+<section class="wrap">
+  <div id="bar"><div id="barW"></div><div id="barT">0.0</div></div>
+  <div id="bw">
+    <div id="board" role="grid" aria-label="Tabla de șah"></div>
+    <svg id="arrows" viewBox="0 0 8 8"><defs>
+      <marker id="h0" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f6fe0"/></marker>
+      <marker id="h1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#18a058"/></marker>
+      <marker id="h2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e0861f"/></marker>
+    </defs><g id="ag"></g></svg>
+    <div id="promo"><div></div></div>
+  </div>
+</section>
+<section class="panel">
+  <div class="tabs"><button id="mA" class="on">Analiză</button><button id="mP">Joc contra motorului</button></div>
+  <div id="pBox" class="row" hidden>
+    <label>Nivel <select id="lvl"><option value="0">1 · începător</option><option value="1">2</option><option value="2" selected>3</option><option value="3">4</option><option value="4">5 · mediu</option><option value="5">6</option><option value="6">7</option><option value="7">8 · maxim</option></select></label>
+    <label>Joci cu <select id="me"><option value="w">Albele</option><option value="b">Negrele</option><option value="r">La întâmplare</option></select></label>
+    <button class="pri" id="newg">Partidă nouă</button>
+  </div>
+  <div>
+    <div id="status">Se încarcă motorul Stockfish…</div>
+    <div id="best">—<small>Mutarea recomandată apare aici.</small></div>
+  </div>
+  <div class="lines" id="lines"></div>
+  <div class="row">
+    <button class="pri ana" id="play">Joacă mutarea</button>
+    <button id="undo" aria-label="Înapoi">◀</button>
+    <button id="redo" class="ana" aria-label="Înainte">▶</button>
+    <button id="flip">Întoarce tabla</button>
+    <button id="reset" class="ana">Joc nou</button>
+  </div>
+  <div class="row ana">
+    <label>Adâncime <select id="depth"><option>12</option><option>15</option><option selected>18</option><option>21</option><option>24</option></select></label>
+    <label>Variante <select id="mpv"><option>1</option><option>2</option><option selected>3</option></select></label>
+    <label><input type="checkbox" id="on" checked style="width:20px;height:20px"> Analiză pornită</label>
+  </div>
+  <div><h2>Mutări</h2><div id="moves"></div></div>
+  <div class="row ana"><input type="text" id="fen" aria-label="FEN" spellcheck="false"><button id="load">Încarcă FEN</button><button id="copy">Copiază</button></div>
+  <p class="note">Pentru studiu și analiza partidelor tale, nu pentru partide în desfășurare pe site-uri de șah: acolo e considerat trișat.</p>
+</section>
+</main>
+<script src="lib/chess.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const FILES='abcdefgh';
+const COL=['#1f6fe0','#18a058','#e0861f'];
+let startFen=START,hist=[],ply=0,game=new Chess(),flip=false,sel=null,targets=[];
+let lines=[],engReady=false,searching=false,stopping=false,curFen='',pendingPromo=null;
+let mode='a',me='w',job=null,pendingJob=null;
+
+function rebuild(){game=new Chess(startFen);for(let i=0;i<ply;i++)game.move(hist[i]);}
+function sqName(r,c){return flip?FILES[7-c]+(r+1):FILES[c]+(8-r);}
+function xy(sq){const f=FILES.indexOf(sq[0]),k=+sq[1]-1;return flip?[7-f+.5,k+.5]:[f+.5,7-k+.5];}
+
+function draw(){
+  const last=ply?hist[ply-1]:null,b=$('board');
+  let h='';
+  const inChk=game.in_check(),turn=game.turn();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const s=sqName(r,c),p=game.get(s),light=(r+c)%2==0;
+    let cl='sq '+(light?'l':'d');
+    if(last&&(last.from==s||last.to==s))cl+=' last';
+    if(sel==s)cl+=' sel';
+    const t=targets.find(m=>m.to==s);if(t)cl+=p?' cap':' dot';
+    if(inChk&&p&&p.type=='k'&&p.color==turn)cl+=' chk';
+    let co='';
+    if(c==0)co+=`<span class="co r">${s[1]}</span>`;
+    if(r==7)co+=`<span class="co f">${s[0]}</span>`;
+    h+=`<div class="${cl}" data-s="${s}" role="gridcell" aria-label="${s}${p?' '+p.color+p.type:''}">${co}${p?`<span class="p ${p.color=='w'?'pw':'pb'}">${G[p.type]}︎</span>`:''}</div>`;
+  }
+  b.innerHTML=h;
+  $('fen').value=game.fen();
+  drawMoves();drawArrows();
+}
+
+function drawMoves(){
+  const sans=[],g=new Chess(startFen);
+  for(const m of hist)sans.push(g.move(m).san);
+  const blackFirst=new Chess(startFen).turn()=='b',n0=+startFen.split(' ')[5]||1;
+  let h='';
+  sans.forEach((s,i)=>{
+    const j=i+(blackFirst?1:0);
+    if(j%2==0)h+=`<i>${n0+j/2}.</i>`;else if(i==0)h+=`<i>${n0}…</i>`;
+    h+=`<a data-p="${i+1}" class="${i+1==ply?'on':''}">${s}</a>`;
+  });
+  $('moves').innerHTML=h||'<i>Nicio mutare încă.</i>';
+  const mv=$('moves');mv.scrollTop=mv.scrollHeight;
+}
+
+function drawArrows(){
+  let h='';
+  [...lines].reverse().forEach(L=>{
+    if(!L||!L.pv[0])return;
+    const i=L.n-1,[x1,y1]=xy(L.pv[0].slice(0,2)),[x2,y2]=xy(L.pv[0].slice(2,4));
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),e=.38;
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2-dx/len*e}" y2="${y2-dy/len*e}" stroke="${COL[i]}" stroke-width="${i?0.13:0.19}" stroke-linecap="round" opacity="${i?0.7:0.9}" marker-end="url(#h${i})"/>`;
+  });
+  $('ag').innerHTML=h;
+}
+
+function after(){sel=null;targets=[];lines=[];renderLines();draw();tick();}
+
+function doMove(m){
+  const g=new Chess(game.fen());
+  const r=g.move(m);if(!r)return false;
+  hist=hist.slice(0,ply);hist.push({from:r.from,to:r.to,promotion:r.promotion});ply++;
+  game=g;after();return true;
+}
+
+function tryMove(from,to){
+  const t=targets.filter(m=>m.to==to);
+  if(!t.length)return false;
+  if(t.some(m=>m.promotion))askPromo(from,to);else doMove({from,to});
+  return true;
+}
+let drag=null;
+const bd=$('board');
+bd.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.sq');if(!el||e.button>0)return;
+  const s=el.dataset.s,p=game.get(s);
+  if(sel&&targets.some(m=>m.to==s)){e.preventDefault();tryMove(sel,s);return;}
+  if(!p||p.color!=game.turn()||(mode=='p'&&p.color!=me)){sel=null;targets=[];draw();return;}
+  e.preventDefault();
+  const wasSel=sel==s;
+  sel=s;targets=game.moves({square:s,verbose:true});draw();
+  const src=bd.querySelector(`[data-s="${s}"] .p`);
+  const g=document.createElement('div');
+  g.className='ghost '+(p.color=='w'?'pw':'pb');
+  g.textContent=G[p.type]+'︎';
+  g.style.fontSize=getComputedStyle(src.parentNode).fontSize;
+  g.style.width=g.style.height=bd.clientWidth/8+'px';
+  document.body.appendChild(g);
+  drag={s,g,src,wasSel,x0:e.clientX,y0:e.clientY,moved:false};
+  bd.setPointerCapture(e.pointerId);
+});
+bd.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>4){drag.moved=true;drag.src.classList.add('lift');drag.g.style.display='grid';}
+  if(drag.moved){
+    drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';
+    const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq');
+    bd.querySelectorAll('.hov').forEach(x=>x.classList.remove('hov'));
+    if(over)over.classList.add('hov');
+  }
+});
+function endDrag(e,cancel){
+  if(!drag)return;
+  const d=drag;drag=null;d.g.remove();
+  if(!cancel&&d.moved){
+    const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq')?.dataset.s;
+    if(to&&to!=d.s&&tryMove(d.s,to))return;
+  }else if(!cancel&&d.wasSel){sel=null;targets=[];}
+  draw();
+}
+bd.addEventListener('pointerup',e=>endDrag(e,false));
+bd.addEventListener('pointercancel',e=>endDrag(e,true));
+
+function askPromo(from,to){
+  const c=game.turn(),box=$('promo');
+  box.firstElementChild.innerHTML=['q','r','b','n'].map(x=>`<button data-x="${x}" class="${c=='w'?'pw':'pb'}">${G[x]}︎</button>`).join('');
+  box.style.display='grid';pendingPromo={from,to};
+}
+$('promo').addEventListener('click',e=>{
+  const b=e.target.closest('button');$('promo').style.display='none';
+  if(b&&pendingPromo)doMove({...pendingPromo,promotion:b.dataset.x});
+  else{sel=null;targets=[];draw();}
+  pendingPromo=null;
+});
+
+/* ---------- Stockfish ---------- */
+let w;
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{
+  w=new Worker('lib/stockfish.js');
+  w.onmessage=e=>onLine(String(e.data));
+  w.onerror=()=>status('Motorul nu s-a putut încărca. Reîncarcă pagina.');
+  w.postMessage('uci');
+}catch(err){status('Browserul nu permite rularea motorului.');}
+
+function status(t){$('status').textContent=t;}
+function send(c){w&&w.postMessage(c);}
+
+function onLine(l){
+  if(l==='uciok'){send('setoption name Hash value 32');send('isready');return;}
+  if(l==='readyok'&&!engReady){engReady=true;tick();return;}
+  if(l.startsWith('bestmove')){
+    const done=job,stopped=stopping;searching=false;stopping=false;job=null;
+    if(pendingJob){const j=pendingJob;pendingJob=null;begin(j);return;}
+    if(stopped||!done)return;
+    if(done.kind=='play'){
+      const u=l.split(' ')[1];
+      if(mode=='p'&&game.fen()==done.fen&&u&&u!='(none)')
+        setTimeout(()=>{if(mode=='p'&&game.fen()==done.fen)doMove({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});},250);
+    }else if(lines.length)status(`Analiză completă · adâncime ${lines[0].depth}`);
+    return;
+  }
+  if(l.startsWith('info')&&!stopping&&job&&job.kind=='analyze'&&l.includes(' pv ')&&l.includes(' score ')){
+    const t=l.split(' '),get=k=>t[t.indexOf(k)+1];
+    const n=+(t.includes('multipv')?get('multipv'):1);
+    const si=t.indexOf('score'),kind=t[si+1],val=+t[si+2];
+    const pv=t.slice(t.indexOf('pv')+1);
+    const sideW=curFen.split(' ')[1]=='w';
+    lines[n-1]={n,depth:+get('depth'),kind,val:sideW?val:-val,pv};
+    lines.length=Math.min(lines.length,+$('mpv').value);
+    status(`Gândește… adâncime ${get('depth')} · ${Math.round((+get('nodes')||0)/1000)}k poziții`);
+    renderLines();drawArrows();
+  }
+}
+
+/* nivel: [Skill Level, adâncime maximă, ms de gândire] */
+const LV=[[0,1,60],[2,2,100],[4,3,150],[6,5,250],[9,7,400],[12,9,600],[16,12,900],[20,16,1500]];
+function begin(j){
+  job=j;curFen=j.fen;lines=[];searching=true;
+  if(j.kind=='play'){
+    const [s,d,t]=LV[+$('lvl').value];
+    send('setoption name Skill Level value '+s);
+    send('setoption name MultiPV value 1');
+    send('position fen '+j.fen);
+    send(`go depth ${d} movetime ${t}`);
+  }else{
+    send('setoption name Skill Level value 20');
+    send('setoption name MultiPV value '+$('mpv').value);
+    send('position fen '+j.fen);
+    send('go depth '+$('depth').value);
+    status('Gândește…');
+  }
+}
+function request(j){if(searching){pendingJob=j;stopping=true;send('stop');}else begin(j);}
+function halt(){pendingJob=null;if(searching){stopping=true;send('stop');}}
+function tick(){if(mode=='a')analyze();else playTurn();}
+
+function playTurn(){
+  lines=[];drawArrows();$('lines').innerHTML='';
+  const lv=+$('lvl').value+1,col=me=='w'?'albele':'negrele';
+  if(game.game_over()){
+    halt();
+    let t,s;
+    if(game.in_checkmate()){t=game.turn()!=me?'Ai câștigat!':'Ai pierdut';s='Șah mat.';}
+    else{t='Remiză';s=game.in_stalemate()?'Pat.':game.insufficient_material()?'Material insuficient.':game.in_threefold_repetition()?'Poziție repetată de trei ori.':'Regula celor 50 de mutări.';}
+    $('best').innerHTML=`${t}<small>${s} Treci pe „Analiză” ca să vezi unde s-a decis partida.</small>`;
+    status(`Partidă încheiată · nivel ${lv}`);return;
+  }
+  if(game.turn()==me){
+    halt();
+    $('best').innerHTML=`Rândul tău<small>${game.in_check()?'Ești în șah! ':''}Trage o piesă sau fă clic pe ea.</small>`;
+    status(`Nivel ${lv} · joci cu ${col}`);
+  }else{
+    $('best').innerHTML='Motorul se gândește…<small>Așteaptă mutarea adversarului.</small>';
+    status(`Nivel ${lv} · joci cu ${col}`);
+    if(engReady)request({kind:'play',fen:game.fen()});
+  }
+}
+
+function setMode(m){
+  mode=m;document.body.classList.toggle('pm',m=='p');
+  $('mA').classList.toggle('on',m=='a');$('mP').classList.toggle('on',m=='p');
+  $('pBox').hidden=m!='p';sel=null;targets=[];lines=[];
+  if(m=='a'){renderLines();draw();analyze();}
+}
+function newGame(){
+  const v=$('me').value;me=v=='r'?(Math.random()<.5?'w':'b'):v;
+  flip=me=='b';startFen=START;hist=[];ply=0;rebuild();after();
+}
+$('mA').onclick=()=>{if(mode!='a')setMode('a');};
+$('mP').onclick=()=>{if(mode!='p'){setMode('p');newGame();}};
+$('newg').onclick=newGame;
+
+function analyze(){
+  if(!engReady)return;
+  if(!$('on').checked){halt();lines=[];renderLines();drawArrows();status('Analiză oprită.');return;}
+  if(game.game_over()){halt();lines=[];renderLines();drawArrows();
+    status(game.in_checkmate()?'Șah mat.':'Remiză.');
+    $('best').innerHTML=(game.in_checkmate()?'Șah mat':'Remiză')+'<small>Partida s-a încheiat.</small>';
+    setBar(game.in_checkmate()?(game.turn()=='w'?-1e4:1e4):0,'cp');return;}
+  request({kind:'analyze',fen:game.fen()});
+}
+
+function fmt(L){
+  if(L.kind=='mate')return (L.val>0?'+':'-')+'M'+Math.abs(L.val);
+  const v=L.val/100;return (v>0?'+':'')+v.toFixed(2);
+}
+function sanLine(uci,max){
+  const g=new Chess(curFen),out=[];
+  let n=+curFen.split(' ')[5],w=curFen.split(' ')[1]=='w';
+  for(const u of uci.slice(0,max)){
+    const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+    if(!m)break;
+    out.push((w?n+'. ':(out.length?'':n+'… '))+m.san);
+    if(!w)n++;w=!w;
+  }
+  return out;
+}
+const PN={k:'Regele',q:'Dama',r:'Tura',b:'Nebunul',n:'Calul',p:'Pionul'};
+function renderLines(){
+  if(mode=='p')return;
+  const box=$('lines');
+  if(!lines.length||curFen!=game.fen()){box.innerHTML='';if(!game.game_over())$('best').innerHTML='…<small>Motorul caută cea mai bună mutare.</small>';return;}
+  box.innerHTML=lines.filter(Boolean).map(L=>`<div class="ln" data-n="${L.n}"><b class="${L.val>=0?'w':'k'}">${fmt(L)}</b><span>${sanLine(L.pv,10).join(' ')}</span></div>`).join('');
+  const L=lines[0];
+  if(L&&L.pv[0]){
+    const g=new Chess(curFen),m=g.move({from:L.pv[0].slice(0,2),to:L.pv[0].slice(2,4),promotion:L.pv[0][4]});
+    if(m){
+      const who=game.turn()=='w'?'albul':'negrul';
+      $('best').innerHTML=`${m.san}<small>${PN[m.piece]} ${m.from} → ${m.to} · cea mai bună pentru ${who} · evaluare ${fmt(L)}</small>`;
+    }
+    setBar(L.val,L.kind);
+  }
+}
+function setBar(v,kind){
+  let pct;
+  if(kind=='mate')pct=v>0?100:0;else pct=50+50*(2/(1+Math.exp(-0.004*v))-1);
+  pct=Math.max(3,Math.min(97,pct));
+  $('barW').style.height=(flip?100-pct:pct)+'%';
+  $('barW').style.top=flip?'0':'';$('barW').style.bottom=flip?'':'0';
+  $('barT').textContent=kind=='mate'?'M'+Math.abs(v):Math.abs(v/100).toFixed(1);
+}
+
+$('lines').addEventListener('click',e=>{
+  const el=e.target.closest('.ln');if(!el)return;
+  const L=lines[+el.dataset.n-1];if(L&&L.pv[0])doMove({from:L.pv[0].slice(0,2),to:L.pv[0].slice(2,4),promotion:L.pv[0][4]});
+});
+$('play').onclick=()=>{if(mode=='p')return;const L=lines[0];if(L&&L.pv[0]&&curFen==game.fen())doMove({from:L.pv[0].slice(0,2),to:L.pv[0].slice(2,4),promotion:L.pv[0][4]});};
+$('undo').onclick=()=>{
+  if(ply<=0)return;
+  if(mode=='p'){halt();ply--;rebuild();while(ply>0&&game.turn()!=me){ply--;rebuild();}hist=hist.slice(0,ply);}
+  else{ply--;rebuild();}
+  after();
+};
+$('redo').onclick=()=>{if(mode!='p'&&ply<hist.length){ply++;rebuild();after();}};
+$('flip').onclick=()=>{flip=!flip;draw();if(lines[0])setBar(lines[0].val,lines[0].kind);};
+$('reset').onclick=()=>{startFen=START;hist=[];ply=0;rebuild();after();};
+$('moves').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&mode!='p'){ply=+a.dataset.p;rebuild();after();}});
+$('depth').onchange=$('mpv').onchange=$('on').onchange=()=>{lines=[];renderLines();analyze();};
+$('load').onclick=()=>{
+  const f=$('fen').value.trim(),g=new Chess();
+  if(g.load(f)){startFen=g.fen();hist=[];ply=0;rebuild();after();}
+  else status('FEN invalid. Verifică textul.');
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());status('FEN copiat.');}catch(e){$('fen').select();status('Selectat — apasă Ctrl+C.');}};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;
+  if(e.key=='ArrowLeft')$('undo').click();
+  if(e.key=='ArrowRight')$('redo').click();
+  if(e.key==' '){e.preventDefault();$('play').click();}
+});
+
+draw();
+}
+</script>
+</body>
+</html>
